@@ -48,6 +48,7 @@ protocol OverlayPanelPresenting: AnyObject {
     func setOverlayFrame(_ frame: NSRect, animated: Bool)
     func setOverlayContentVisible(_ isVisible: Bool)
     func rebuildOverlayContent(using model: OverlayModel)
+    func discardOverlayContent()
     func prepareForPresentation()
     func showOverlay()
     func hideOverlay()
@@ -85,6 +86,12 @@ extension NonActivatingPanel: OverlayPanelPresenting {
         contentView = NSHostingView(rootView: OverlayView(model: model))
     }
 
+    /// SwiftUI keeps running animations in a window that is ordered out, so
+    /// the capsule's views exist only while it is on screen.
+    func discardOverlayContent() {
+        contentView = nil
+    }
+
     func showOverlay() {
         orderFrontRegardless()
     }
@@ -106,13 +113,21 @@ final class OverlayController {
     /// set, the capsule sits in that window's corner instead of the screen's.
     var anchorFrame: NSRect?
 
-    init() {
-        let model = OverlayModel()
+    convenience init() {
+        self.init(model: OverlayModel(), panel: Self.makePanel())
+    }
+
+    init(model: OverlayModel, panel: any OverlayPanelPresenting) {
+        self.model = model
+        self.panel = panel
+    }
+
+    static func makePanel() -> NonActivatingPanel {
         let panel = NonActivatingPanel(
             contentRect: NSRect(origin: .zero, size: OverlayDesign.initialPanelSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
-            defer: false
+            defer: true
         )
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
@@ -121,14 +136,7 @@ final class OverlayController {
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
-        panel.contentView = NSHostingView(rootView: OverlayView(model: model))
-        self.model = model
-        self.panel = panel
-    }
-
-    init(model: OverlayModel, panel: any OverlayPanelPresenting) {
-        self.model = model
-        self.panel = panel
+        return panel
     }
 
     func show(_ state: OverlayState, autoHideAfter seconds: Double? = nil) {
@@ -188,12 +196,17 @@ final class OverlayController {
         await presentationTask?.value
     }
 
+    func waitForPendingHide() async {
+        await hideTask?.value
+    }
+
     private func hideOverlay() {
         presentationTask?.cancel()
         presentationTask = nil
         isPresentationPending = false
         panel.setOverlayContentVisible(false)
         panel.hideOverlay()
+        panel.discardOverlayContent()
     }
 
     private func resizeAndPositionPanel(for state: OverlayState, animated: Bool) {

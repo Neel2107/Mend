@@ -28,6 +28,7 @@ final class AppCoordinator: NSObject {
     private var hotKeys: [HotKeyManager] = []
     private var registeredActions: [RewriteAction] = []
     private var settingsWindow: NSWindow?
+    private var settingsWindowOrigin: NSPoint?
     private var activeTask: Task<Void, Never>?
 
     func start() {
@@ -302,7 +303,11 @@ final class AppCoordinator: NSObject {
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.setContentSize(NSSize(width: 520, height: 640))
             window.isReleasedWhenClosed = false
+            window.delegate = self
             window.center()
+            if let settingsWindowOrigin {
+                window.setFrameOrigin(settingsWindowOrigin)
+            }
             settingsWindow = window
         }
 
@@ -426,5 +431,14 @@ final class AppCoordinator: NSObject {
 
     @objc private func quit() {
         NSApplication.shared.terminate(nil)
+    }
+}
+
+extension AppCoordinator: NSWindowDelegate {
+    /// Settings is rarely open, so its views are freed on close and rebuilt next time.
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        settingsWindowOrigin = window.frame.origin
+        settingsWindow = nil
     }
 }

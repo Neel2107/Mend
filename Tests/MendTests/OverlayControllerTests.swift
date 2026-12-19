@@ -85,6 +85,46 @@ struct OverlayControllerTests {
         #expect(panel.stateWhenShown == .failure("Select some text first"))
         #expect(panel.statesWhenRevealed == [.success("Fixed")])
     }
+
+    @Test("The capsule's views are discarded once it hides")
+    func testHidingDiscardsContent() async throws {
+        let model = OverlayModel()
+        let panel = RecordingOverlayPanel(state: { model.state })
+        let controller = OverlayController(model: model, panel: panel)
+
+        controller.show(.success("Fixed"), autoHideAfter: 0.05)
+        await controller.waitForPendingPresentation()
+        await controller.waitForPendingHide()
+
+        #expect(!panel.isVisible)
+        #expect(panel.events.suffix(3) == [.setContentVisible(false), .hide, .discard])
+    }
+
+    @Test("A real panel holds no capsule views before its first use or after hiding")
+    func testRealPanelHoldsNoViewsWhileHidden() {
+        let panel = OverlayController.makePanel()
+        #expect(panel.contentView?.subviews.isEmpty ?? true)
+
+        panel.rebuildOverlayContent(using: OverlayModel())
+        let content = panel.contentView
+        #expect(content != nil)
+
+        panel.discardOverlayContent()
+        #expect(panel.contentView !== content)
+    }
+
+    @Test("The orb animates only while it is in a window")
+    func testOrbStopsOutsideAWindow() {
+        let panel = OverlayController.makePanel()
+        let orb = SearchingOrbView(frame: NSRect(x: 0, y: 0, width: 17, height: 17))
+        #expect(!orb.isAnimating)
+
+        panel.contentView?.addSubview(orb)
+        #expect(orb.isAnimating)
+
+        orb.removeFromSuperview()
+        #expect(!orb.isAnimating)
+    }
 }
 
 @MainActor
@@ -93,6 +133,7 @@ private final class RecordingOverlayPanel: OverlayPanelPresenting {
         case setFrame(animated: Bool)
         case setContentVisible(Bool)
         case rebuild
+        case discard
         case prepare
         case show
         case hide
@@ -127,6 +168,10 @@ private final class RecordingOverlayPanel: OverlayPanelPresenting {
     func rebuildOverlayContent(using model: OverlayModel) {
         stateWhenRebuilt = state()
         events.append(.rebuild)
+    }
+
+    func discardOverlayContent() {
+        events.append(.discard)
     }
 
     func prepareForPresentation() {

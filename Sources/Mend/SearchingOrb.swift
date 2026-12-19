@@ -1,25 +1,106 @@
+import AppKit
 import SwiftUI
 
 /// A compact dotted globe with a sweeping meridian for active search/work states.
 /// Motion direction inspired by Thinking Orbs' `searching` state (MIT):
 /// https://github.com/Jakubantalik/thinking-orbs
-struct SearchingOrb: View {
+///
+/// Drawn with Core Graphics: a SwiftUI `Canvas` starts a Metal renderer that
+/// takes over 100 MB for this one small icon.
+struct SearchingOrb: NSViewRepresentable {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
-            Canvas(opaque: false, rendersAsynchronously: true) { context, size in
-                drawOrb(
-                    in: context,
-                    size: size,
-                    time: reduceMotion ? 0.7 : timeline.date.timeIntervalSinceReferenceDate
-                )
-            }
-        }
-        .accessibilityHidden(true)
+    func makeNSView(context: Context) -> SearchingOrbView {
+        let view = SearchingOrbView()
+        view.isAnimated = !reduceMotion
+        return view
     }
 
-    private func drawOrb(in context: GraphicsContext, size: CGSize, time: TimeInterval) {
+    func updateNSView(_ view: SearchingOrbView, context: Context) {
+        view.isAnimated = !reduceMotion
+    }
+}
+
+final class SearchingOrbView: NSView {
+    private static let frameInterval: TimeInterval = 1 / 30
+    private static let stillTime: TimeInterval = 0.7
+
+    private var timer: Timer?
+
+    var isAnimated = true {
+        didSet { updateTimer() }
+    }
+
+    var isAnimating: Bool { timer != nil }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateTimer()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    /// Runs only while the orb is in a window, so removing it stops the work.
+    private func updateTimer() {
+        guard isAnimated, window != nil else {
+            timer?.invalidate()
+            timer = nil
+            needsDisplay = true
+            return
+        }
+        guard timer == nil else { return }
+
+        let timer = Timer(timeInterval: Self.frameInterval, repeats: true) { [weak self] timer in
+            guard let self else {
+                timer.invalidate()
+                return
+            }
+            MainActor.assumeIsolated { self.needsDisplay = true }
+        }
+        timer.tolerance = Self.frameInterval / 10
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        let time = isAnimated ? Date.timeIntervalSinceReferenceDate : Self.stillTime
+
+        context.setFillColor(NSColor.labelColor.cgColor)
+        for dot in OrbDot.globe(in: bounds.size, time: time) {
+            context.setAlpha(min(dot.opacity, 0.96))
+            context.fillEllipse(in: CGRect(
+                x: dot.center.x - dot.radius,
+                y: dot.center.y - dot.radius,
+                width: dot.radius * 2,
+                height: dot.radius * 2
+            ))
+        }
+    }
+}
+
+private struct OrbDot {
+    let center: CGPoint
+    let depth: Double
+    let radius: CGFloat
+    let opacity: Double
+
+    /// The globe's dots at `time`, farthest first, with the y axis pointing up.
+    static func globe(in size: CGSize, time: TimeInterval) -> [OrbDot] {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
         let sphereRadius = min(size.width, size.height) * 0.43
         let spin = time * 0.72
@@ -53,7 +134,7 @@ struct SearchingOrb: View {
                     OrbDot(
                         center: CGPoint(
                             x: center.x + rotatedX * sphereRadius,
-                            y: center.y - projectedY * sphereRadius
+                            y: center.y + projectedY * sphereRadius
                         ),
                         depth: depthZ,
                         radius: 0.34 + (0.42 * depth) + (0.48 * scanStrength),
@@ -63,27 +144,10 @@ struct SearchingOrb: View {
             }
         }
 
-        for dot in dots.sorted(by: { $0.depth < $1.depth }) {
-            let rect = CGRect(
-                x: dot.center.x - dot.radius,
-                y: dot.center.y - dot.radius,
-                width: dot.radius * 2,
-                height: dot.radius * 2
-            )
-            var dotContext = context
-            dotContext.opacity = min(dot.opacity, 0.96)
-            dotContext.fill(Path(ellipseIn: rect), with: .foreground)
-        }
+        return dots.sorted { $0.depth < $1.depth }
     }
 
-    private func wrappedAngle(_ angle: Double) -> Double {
+    private static func wrappedAngle(_ angle: Double) -> Double {
         atan2(sin(angle), cos(angle))
     }
-}
-
-private struct OrbDot {
-    let center: CGPoint
-    let depth: Double
-    let radius: CGFloat
-    let opacity: Double
 }

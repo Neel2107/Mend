@@ -119,6 +119,7 @@ final class AppSettings: ObservableObject {
         static let model = "apiModel"
         static let provider = "apiProvider"
         static let showsMenuBarIcon = "showsMenuBarIcon"
+        static let usesFastMode = "usesFastMode"
         static let actions = "rewriteActions"
         static let providerDrafts = "providerDrafts"
         // Settings from before actions existed. Read once for migration.
@@ -130,6 +131,8 @@ final class AppSettings: ObservableObject {
     @Published var endpoint: String
     @Published var model: String
     @Published var apiKey: String
+    /// Applies to OpenAI only, whichever of its models is selected.
+    @Published var usesFastMode: Bool
     @Published var actions: [RewriteAction]
     @Published private(set) var showsMenuBarIcon: Bool
     @Published private(set) var launchesAtLogin: Bool
@@ -185,6 +188,7 @@ final class AppSettings: ObservableObject {
         apiKey = savedKeys[savedProvider] ?? ""
         showsMenuBarIcon = defaults.object(forKey: Key.showsMenuBarIcon) as? Bool ?? true
         launchesAtLogin = LoginItem.isEnabled
+        usesFastMode = defaults.bool(forKey: Key.usesFastMode)
         savedKeysAreUnread = !stored.isComplete
         draftAPIKeys = savedKeys
         providerDrafts[savedProvider] = ProviderDraft(endpoint: endpoint, model: model)
@@ -194,6 +198,7 @@ final class AppSettings: ObservableObject {
             $endpoint.dropFirst().map { _ in () }.eraseToAnyPublisher(),
             $model.dropFirst().map { _ in () }.eraseToAnyPublisher(),
             $apiKey.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            $usesFastMode.dropFirst().map { _ in () }.eraseToAnyPublisher(),
             $actions.dropFirst().map { _ in () }.eraseToAnyPublisher()
         )
         .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
@@ -379,7 +384,8 @@ final class AppSettings: ObservableObject {
                 endpoint: candidateEndpoint.trimmingCharacters(in: .whitespacesAndNewlines),
                 model: candidateModel.trimmingCharacters(in: .whitespacesAndNewlines),
                 prompt: sharedPrompt,
-                apiKey: candidateAPIKey.trimmingCharacters(in: .whitespacesAndNewlines)
+                apiKey: candidateAPIKey.trimmingCharacters(in: .whitespacesAndNewlines),
+                isFast: usesFastMode && candidate == .openAI
             )
             // Local servers behind a custom endpoint often need no key.
             let hasCredentials = !configuration.apiKey.isEmpty || candidate == .custom
@@ -402,6 +408,7 @@ final class AppSettings: ObservableObject {
         defaults.set(endpoint, forKey: Key.endpoint)
         defaults.set(model, forKey: Key.model)
         defaults.set(provider.rawValue, forKey: Key.provider)
+        defaults.set(usesFastMode, forKey: Key.usesFastMode)
         defaults.set(try JSONEncoder().encode(actions), forKey: Key.actions)
         providerDrafts[provider] = ProviderDraft(endpoint: endpoint, model: model)
         let draftsByName = Dictionary(uniqueKeysWithValues: providerDrafts.map { ($0.key.rawValue, $0.value) })

@@ -20,6 +20,12 @@ struct SettingsView: View {
 
                 settingsField("Endpoint", text: $settings.endpoint)
                 settingsField("Model", text: $settings.model)
+                if settings.provider == .openAI {
+                    Toggle(isOn: $settings.usesFastMode) {
+                        Text("Fast mode")
+                        Text("Quicker replies without reasoning, billed at OpenAI’s higher Fast rate.")
+                    }
+                }
                 HStack(spacing: 8) {
                     SecureField("\(settings.provider.displayName) API key", text: $settings.apiKey)
                         .textFieldStyle(.roundedBorder)

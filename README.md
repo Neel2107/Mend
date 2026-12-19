@@ -27,6 +27,7 @@ Mend is a lightweight macOS writing assistant. Select text in any application, p
 - Stores API keys in macOS Keychain
 - Lets you save several actions, each with its own instruction and one or more shortcuts: fix grammar, tighten, translate
 - Lets you customize the endpoint and model
+- Offers OpenAI's Fast mode for quicker replies
 - Shows compact progress and result notifications without interrupting your workflow
 - Restores clipboard contents after capturing and replacing text
 - Runs quietly in the background and stays accessible from the menu bar, Spotlight, or Raycast

@@ -56,6 +56,27 @@ struct AppSettingsTests {
         #expect(settings.actions[0].workingLabel == "Fix grammar…")
     }
 
+    @Test("Fast mode is off at first, is remembered, and applies to OpenAI only")
+    func testFastMode() throws {
+        let defaults = makeDefaults()
+        let settings = makeSettings(defaults)
+        settings.apiKey = "key"
+        #expect(settings.availableProviderConfigurations(prompt: "Fix.").map(\.llm.isFast) == [false])
+
+        settings.usesFastMode = true
+        try settings.save()
+
+        let reloaded = makeSettings(defaults)
+        reloaded.apiKey = "key"
+        #expect(reloaded.availableProviderConfigurations(prompt: "Fix.").map(\.llm.isFast) == [true])
+
+        reloaded.selectProvider(.gemini)
+        reloaded.apiKey = "gemini-key"
+        let configurations = reloaded.availableProviderConfigurations(prompt: "Fix.")
+        #expect(configurations.map(\.provider) == [.gemini, .openAI])
+        #expect(configurations.map(\.llm.isFast) == [false, true])
+    }
+
     @Test("The old single prompt and shortcut become the first action")
     func testLegacyMigration() throws {
         let defaults = makeDefaults()

@@ -18,7 +18,11 @@ struct LLMClientTests {
 
     private func client(_ configuration: LLMConfiguration) -> LLMClient {
         StubURLProtocol.reset()
-        return LLMClient(configuration: configuration, session: StubURLProtocol.makeSession())
+        return LLMClient(
+            configuration: configuration,
+            session: StubURLProtocol.makeSession(),
+            rejected: RejectedParameters()
+        )
     }
 
     private static func completion(_ content: String) -> Data {
@@ -98,6 +102,46 @@ struct LLMClientTests {
         #expect(StubURLProtocol.requests.count == 2)
         #expect(jsonObject(StubURLProtocol.requests[0].body)["temperature"] != nil)
         #expect(jsonObject(StubURLProtocol.requests[1].body)["temperature"] == nil)
+
+        _ = try await client.rewrite("more text")
+
+        #expect(StubURLProtocol.requests.count == 3)
+        #expect(jsonObject(StubURLProtocol.requests[2].body)["temperature"] == nil)
+    }
+
+    @Test("Fast mode asks for the Fast tier without reasoning, and only when it is on")
+    func testFastMode() async throws {
+        for isFast in [true, false] {
+            var configuration = configuration
+            configuration.isFast = isFast
+            let client = client(configuration)
+            StubURLProtocol.handler = { request, _ in
+                (.stub(request, status: 200), Self.completion("Fixed"))
+            }
+
+            _ = try await client.rewrite("text")
+
+            let body = jsonObject(try #require(StubURLProtocol.requests.first).body)
+            #expect(body["service_tier"] as? String == (isFast ? "fast" : nil))
+            #expect(body["reasoning_effort"] as? String == (isFast ? "none" : nil))
+        }
+    }
+
+    @Test("A model without fast mode still rewrites")
+    func testFastModeFallsBack() async throws {
+        var configuration = configuration
+        configuration.isFast = true
+        let client = client(configuration)
+        StubURLProtocol.handler = { request, body in
+            for name in ["reasoning_effort", "service_tier"] where jsonObject(body)[name] != nil {
+                return (.stub(request, status: 400), json(["error": ["message": "Unsupported parameter: '\(name)'"]]))
+            }
+            return (.stub(request, status: 200), Self.completion("Fixed"))
+        }
+
+        #expect(try await client.rewrite("text") == "Fixed")
+        #expect(StubURLProtocol.requests.count == 3)
+        #expect(jsonObject(StubURLProtocol.requests[2].body)["temperature"] as? Double == 0)
     }
 
     @Test("Pre-connecting sends a HEAD to the endpoint's origin and reports its duration")
