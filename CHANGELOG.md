@@ -2,6 +2,13 @@
 
 Each release publishes its section here as the GitHub release notes.
 
+## 0.4.1 — 2026-12-19
+
+- Mend no longer uses the CPU while it sits idle. Before, the hidden status capsule kept animating from launch until the first shortcut, at about 9% of a core.
+- Mend uses far less memory: about 36 MB idle instead of 154 MB. The capsule's orb looks the same but no longer starts a GPU renderer, and Settings is freed when you close it.
+- Fast mode, in Settings under OpenAI, asks for quicker replies without reasoning. OpenAI bills it at its higher Fast rate. It is off until you turn it on.
+- A model that does not accept one of Mend's request options is asked once. Before, every rewrite sent a request that failed and then a second one.
+
 ## 0.4.0 — 2026-10-14
 
 - The menu bar icon opens a panel instead of a menu. It shows your provider and model, every action with its shortcut, and anything that needs fixing before Mend can run.
