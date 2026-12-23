@@ -1,4 +1,5 @@
 import type { PostHog } from "posthog-js/dist/module.slim";
+import { shown } from "./framed";
 
 // Anonymous visit and click counts for this website. The app itself sends nothing.
 // Without a key at build time nothing loads, so local builds and forks never report.
@@ -52,7 +53,7 @@ async function load(key: string): Promise<PostHog | null> {
 }
 
 if (KEY) {
-  const client = load(KEY);
+  const client = shown.then(() => load(KEY));
 
   document.addEventListener("click", ({ target }) => {
     const click = target instanceof Element ? clickOf(target) : null;
