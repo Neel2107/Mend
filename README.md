@@ -100,7 +100,8 @@ Build a signed app bundle in `dist/` with:
 
 - API keys are stored locally in macOS Keychain.
 - Selected text is sent to the selected provider and, after a failed request, any configured fallback provider that Mend tries.
-- Mend does not include analytics, user accounts, or a hosted backend.
+- The app does not include analytics, user accounts, or a hosted backend.
+- The website, mend.itsneel.com, counts visits and clicks anonymously, without cookies.
 - Clipboard contents are restored after each operation.
 
 ## License

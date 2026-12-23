@@ -206,7 +206,7 @@ const terminalLines = [
             </div>
             <div class="block" id="privacy" data-scene="key">
               <h3>Your key</h3>
-              <p>Stored in macOS Keychain. No server, no account, no analytics.</p>
+              <p>Stored in macOS Keychain. The app has no server, no account, no analytics.</p>
             </div>
           </section>
 
@@ -238,6 +238,10 @@ const terminalLines = [
         </nav>
       </div>
     </footer>
+
+    <script>
+      import "../scripts/analytics";
+    </script>
 
     <script>
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -21,3 +21,9 @@ standard install and build settings. The production domain is
 
 The `/install` route serves the repository's current `Scripts/install-app.sh`
 file, so the website installer and source installer cannot drift apart.
+
+## Analytics
+
+The site counts visits and clicks through PostHog, without cookies. It only loads when
+`PUBLIC_POSTHOG_KEY` is set at build time, so local builds and forks send nothing.
+`src/scripts/analytics.ts` lists what is counted.
