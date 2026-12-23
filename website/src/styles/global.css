@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..600&family=Geist+Mono:wght@400..600&display=swap");
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --desktop: #eceef3;
   --desktop-deep: #dfe3ec;
   --window: #ffffff;
@@ -14,6 +14,22 @@
   --violet: #5d4cf4;
   --violet-ink: #4536d4;
   --selection: rgba(96, 80, 255, 0.26);
+  --on-ink: #ffffff;
+  --ink-hover: #2a2a31;
+  --line-hover: rgba(20, 20, 30, 0.3);
+  --menubar-fill: rgba(236, 238, 243, 0.8);
+  --chrome: #f4f4f6;
+  --form: #f2f2f5;
+  --form-footer: #f7f7f9;
+  --wallpaper:
+    radial-gradient(60% 70% at 18% 20%, rgba(233, 226, 255, 0.9), transparent 70%),
+    radial-gradient(50% 60% at 85% 85%, rgba(255, 238, 214, 0.8), transparent 70%),
+    linear-gradient(160deg, #e8e9f2, var(--desktop-deep));
+  --screen-shadow: inset 0 1px rgba(255, 255, 255, 0.7), 0 1px 2px rgba(20, 20, 30, 0.06);
+  --window-edge: rgba(20, 20, 30, 0.12);
+  --window-shadow: 0 24px 50px rgba(20, 20, 30, 0.18), 0 2px 6px rgba(20, 20, 30, 0.08);
+  --pill: rgba(255, 255, 255, 0.84);
+  --pill-shadow: 0 0 0 0.5px rgba(20, 20, 30, 0.18), 0 8px 24px rgba(20, 20, 30, 0.16);
   --green: #1f9d5a;
   --amber: #d8871a;
   --red: #d64c4c;
@@ -23,6 +39,40 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --measure: min(1240px, calc(100% - 56px));
   --menubar: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desktop: #131317;
+    --desktop-deep: #17171f;
+    --window: #1f1f25;
+    --ink: #f1f0f5;
+    --ink-2: #b9b7c3;
+    --muted: #8f8d9a;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --violet-ink: #a49aff;
+    --selection: rgba(132, 118, 255, 0.42);
+    --green: #35b871;
+    --amber: #e9a03b;
+    --red: #f07070;
+    --on-ink: #141418;
+    --ink-hover: #d9d8e0;
+    --line-hover: rgba(255, 255, 255, 0.3);
+    --menubar-fill: rgba(19, 19, 23, 0.78);
+    --chrome: #2a2a31;
+    --form: #18181d;
+    --form-footer: #222228;
+    --wallpaper:
+      radial-gradient(60% 70% at 18% 20%, rgba(92, 74, 190, 0.42), transparent 70%),
+      radial-gradient(50% 60% at 85% 85%, rgba(168, 104, 62, 0.3), transparent 70%),
+      linear-gradient(160deg, #23222f, var(--desktop-deep));
+    --screen-shadow: inset 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --window-edge: rgba(255, 255, 255, 0.13);
+    --window-shadow: 0 24px 50px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --pill: rgba(50, 50, 58, 0.84);
+    --pill-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.2), 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
 }
 
 * {
@@ -109,7 +159,7 @@ kbd + kbd {
   padding: 8px 12px;
   border-radius: 8px;
   background: var(--ink);
-  color: white;
+  color: var(--on-ink);
   text-decoration: none;
 }
 
@@ -130,7 +180,7 @@ kbd + kbd {
   top: 0;
   z-index: 30;
   border-bottom: 1px solid var(--line);
-  background: rgba(236, 238, 243, 0.8);
+  background: var(--menubar-fill);
   backdrop-filter: blur(22px) saturate(1.6);
   -webkit-backdrop-filter: blur(22px) saturate(1.6);
 }
@@ -228,11 +278,8 @@ main {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 22px;
-  background:
-    radial-gradient(60% 70% at 18% 20%, rgba(233, 226, 255, 0.9), transparent 70%),
-    radial-gradient(50% 60% at 85% 85%, rgba(255, 238, 214, 0.8), transparent 70%),
-    linear-gradient(160deg, #e8e9f2, var(--desktop-deep));
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.7), 0 1px 2px rgba(20, 20, 30, 0.06);
+  background: var(--wallpaper);
+  box-shadow: var(--screen-shadow);
 }
 
 .stage {
@@ -251,10 +298,10 @@ main {
   left: 40px;
   width: 560px;
   overflow: hidden;
-  border: 1px solid rgba(20, 20, 30, 0.12);
+  border: 1px solid var(--window-edge);
   border-radius: 12px;
   background: var(--window);
-  box-shadow: 0 24px 50px rgba(20, 20, 30, 0.18), 0 2px 6px rgba(20, 20, 30, 0.08);
+  box-shadow: var(--window-shadow);
   opacity: 0;
   transform: translateY(10px) scale(0.985);
   filter: blur(4px);
@@ -292,7 +339,7 @@ main {
   height: 40px;
   padding: 0 14px;
   border-bottom: 1px solid var(--line);
-  background: #f4f4f6;
+  background: var(--chrome);
 }
 
 .lights {
@@ -346,7 +393,7 @@ main {
   height: calc(100% - 40px - 46px);
   padding: 10px 12px;
   overflow: hidden;
-  background: #f2f2f5;
+  background: var(--form);
   font-size: 12px;
 }
 
@@ -415,7 +462,7 @@ main {
   padding: 2px;
   border: 1px solid var(--line-strong);
   border-radius: 7px;
-  background: #f4f4f6;
+  background: var(--chrome);
 }
 
 .segmented b {
@@ -460,7 +507,7 @@ main {
   padding: 0 16px;
   align-items: center;
   border-top: 1px solid var(--line);
-  background: #f7f7f9;
+  background: var(--form-footer);
 }
 
 .screen[data-scene="instruction"] .group:not([data-group="instruction"]),
@@ -544,10 +591,10 @@ main {
   height: 42px;
   padding: 0 11px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.84);
+  background: var(--pill);
   backdrop-filter: blur(30px) saturate(1.8);
   -webkit-backdrop-filter: blur(30px) saturate(1.8);
-  box-shadow: 0 0 0 0.5px rgba(20, 20, 30, 0.18), 0 8px 24px rgba(20, 20, 30, 0.16);
+  box-shadow: var(--pill-shadow);
   color: var(--ink);
   font-size: 13px;
   font-weight: 500;
@@ -691,12 +738,12 @@ h3 {
 
 .button-primary {
   background: var(--ink);
-  color: white;
+  color: var(--on-ink);
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.14), 0 1px 2px rgba(20, 20, 30, 0.2);
 }
 
 .button-primary:hover {
-  background: #2a2a31;
+  background: var(--ink-hover);
 }
 
 .button-secondary {
@@ -706,7 +753,7 @@ h3 {
 }
 
 .button-secondary:hover {
-  border-color: rgba(20, 20, 30, 0.3);
+  border-color: var(--line-hover);
 }
 
 .install-inline {
@@ -725,7 +772,7 @@ h3 {
 }
 
 .install-inline:hover {
-  border-color: rgba(20, 20, 30, 0.3);
+  border-color: var(--line-hover);
 }
 
 .install-inline code {
